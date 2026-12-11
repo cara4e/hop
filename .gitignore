@@ -1,0 +1,35 @@
+# Build outputs
+build/
+*.app/
+*.dSYM/
+*.dmg
+*.pkg
+*.zip
+module-cache/
+*.pcm
+*.swiftmodule
+*.swiftdoc
+*.swiftsourceinfo
+
+# Xcode / SwiftPM
+DerivedData/
+.build/
+.swiftpm/
+xcuserdata/
+*.xcworkspace/
+*.xcodeproj/xcuserdata/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Editors & IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
