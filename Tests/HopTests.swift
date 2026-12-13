@@ -110,9 +110,10 @@ private func testSpeedFormatting() {
     checkEqual(speed(15_500_000), "15.5 MB/s")
     checkEqual(speed(155_500_000), "156 MB/s")
 
-    checkEqual(speed(0, compact: true), "0K")
-    checkEqual(speed(512, compact: true), "<1K")
-    checkEqual(speed(999.9, compact: true), "<1K")
+    checkEqual(speed(0, compact: true), "0B")
+    checkEqual(speed(512, compact: true), "512B")
+    checkEqual(speed(999.4, compact: true), "999B")
+    checkEqual(speed(999.9, compact: true), "1K")
     checkEqual(speed(1_500, compact: true), "2K")
     checkEqual(speed(999_999, compact: true), "1.0M")
     checkEqual(speed(1_500_000, compact: true), "1.5M")

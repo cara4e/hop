@@ -47,7 +47,6 @@ struct Rate: Equatable {
 }
 
 func speed(_ bytes: Double, compact: Bool = false) -> String {
-    if compact && bytes < 1000 { return bytes > 0 ? "<1K" : "0K" }
     if !compact && bytes > 0 && bytes < 1 { return "<1 B/s" }
     let units = compact ? ["B", "K", "M", "G", "T"] : ["B/s", "KB/s", "MB/s", "GB/s", "TB/s"]
     var n = max(0, bytes)

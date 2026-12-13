@@ -34,10 +34,10 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         static let horizontalPadding: CGFloat = 1
         static let verticalPadding: CGFloat = 2
         static let maxIconHeight: CGFloat = 16
-        static let spacing: CGFloat = 4
+        static let spacing: CGFloat = 1
         static let lineHeight: CGFloat = 9.5
         static let fontSize: CGFloat = 9
-        static let dualTextWidth: CGFloat = 38
+        static let dualTextWidth: CGFloat = 28
         static let unifiedFontSize: CGFloat = 12.5
         static let minUnifiedWidth: CGFloat = 30
     }
@@ -969,16 +969,16 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             } else {
                 text = monitor.config?.displayMode ?? "Hop"
             }
-            button.image = renderIconOnly(connected: connected, dim: dim)
-            button.title = " " + text
-            button.imagePosition = .imageLeading
-            statusItem?.length = NSStatusItem.variableLength
+            button.image = renderStatusImage(lines: [text], style: .node, connected: connected, dim: dim)
+            button.title = ""
+            button.imagePosition = .imageOnly
+            statusItem?.length = button.image?.size.width ?? NSStatusItem.variableLength
             return
         }
 
         if style == "unified", let rate {
             let totalSpeed = speed(rate.up + rate.down, compact: true)
-            button.image = renderSpeedImage(lines: [totalSpeed], unified: true, connected: connected, dim: dim)
+            button.image = renderStatusImage(lines: [totalSpeed], style: .unified, connected: connected, dim: dim)
             button.title = ""
             button.imagePosition = .imageOnly
             statusItem?.length = button.image?.size.width ?? NSStatusItem.variableLength
@@ -987,9 +987,9 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
         if let rate {
             let prefix = monitor.mergePeers && monitor.peers.total != nil ? "≈" : ""
-            let upText = "↑" + prefix + speed(rate.up, compact: true)
-            let downText = "↓" + prefix + speed(rate.down, compact: true)
-            button.image = renderSpeedImage(lines: [upText, downText], unified: false, connected: connected, dim: dim)
+            let upText = prefix + speed(rate.up, compact: true)
+            let downText = prefix + speed(rate.down, compact: true)
+            button.image = renderStatusImage(lines: [upText, downText], style: .dual, connected: connected, dim: dim)
             button.title = ""
             button.imagePosition = .imageOnly
             statusItem?.length = button.image?.size.width ?? NSStatusItem.variableLength
@@ -1044,16 +1044,26 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         return image
     }
 
-    private func renderSpeedImage(lines: [String], unified: Bool, connected: Bool, dim: Bool) -> NSImage {
+    private enum StatusTextStyle {
+        case dual
+        case unified
+        case node
+    }
+
+    private func renderStatusImage(lines: [String], style: StatusTextStyle, connected: Bool, dim: Bool) -> NSImage {
         let height = NSStatusBar.system.thickness
         let iconSize = statusItemIconSize(forHeight: height)
-        let font = unified
-            ? NSFont.monospacedDigitSystemFont(ofSize: StatusItemLayout.unifiedFontSize, weight: .regular)
-            : NSFont.monospacedDigitSystemFont(ofSize: StatusItemLayout.fontSize, weight: .medium)
-        let color = NSColor.black.withAlphaComponent(dim ? 0.45 : 1.0)
+        let font = style == .dual
+            ? NSFont.monospacedDigitSystemFont(ofSize: StatusItemLayout.fontSize, weight: .medium)
+            : NSFont.monospacedDigitSystemFont(ofSize: StatusItemLayout.unifiedFontSize, weight: .regular)
+        let isTemplate = style != .node
 
         let maxLineWidth = lines.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
-        let minWidth = unified ? StatusItemLayout.minUnifiedWidth : StatusItemLayout.dualTextWidth
+        let minWidth: CGFloat = switch style {
+        case .dual: StatusItemLayout.dualTextWidth
+        case .unified: StatusItemLayout.minUnifiedWidth
+        case .node: 0
+        }
         let textWidth = max(minWidth, ceil(maxLineWidth) + 1)
 
         let spacing = iconSize.width > 0 ? StatusItemLayout.spacing : 0
@@ -1061,6 +1071,8 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         let size = NSSize(width: ceil(totalWidth), height: ceil(height))
 
         let image = NSImage(size: size, flipped: false) { rect in
+            let baseColor: NSColor = isTemplate ? .black : .labelColor
+            let color = baseColor.withAlphaComponent(dim ? 0.45 : 1.0)
             let iconRect = NSRect(
                 x: StatusItemLayout.horizontalPadding,
                 y: (rect.height - iconSize.height) / 2,
@@ -1075,7 +1087,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             let textX = iconRect.maxX + spacing
             let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
 
-            if unified, let first = lines.first {
+            if style != .dual, let first = lines.first {
                 let ctLine = CTLineCreateWithAttributedString(NSAttributedString(string: first, attributes: attrs))
                 var ascent: CGFloat = 0
                 var descent: CGFloat = 0
@@ -1106,7 +1118,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             }
             return true
         }
-        image.isTemplate = true
+        image.isTemplate = isTemplate
         return image
     }
 
